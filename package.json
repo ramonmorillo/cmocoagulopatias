@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "test": "vitest run",
+    "eval:extractor": "EVAL_PRINT=1 vitest run src/domain/extractor-adapter.test.ts -t 'tabla de resultados'",
     "preview": "vite preview",
     "test:e2e": "node --test tests/e2e/flow.e2e.mjs"
   },
