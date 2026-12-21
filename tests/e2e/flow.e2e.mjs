@@ -128,6 +128,21 @@ test('la HCE y las sugerencias no se exportan; las sugerencias requieren confirm
   assert.deepEqual(external, []);
 });
 
+test('el panel solo muestra las variables que aplican a la patología elegida (appliesTo)', { skip: !chromium }, async () => {
+  const txt = 'Paciente de 45 años con enfermedad de von Willebrand tipo 1. Sin inhibidores. Hemofilia grave según informe antiguo.';
+  for (const [pathology, shown, hidden] of [['vw', ['vw_severity'], ['hemophilia_severity', 'inhibitors']], ['ha', ['hemophilia_severity', 'inhibitors'], ['vw_severity']]]) {
+    const { page } = await open();
+    await fillStart(page, { pathology });
+    await goStep(page, 1);
+    await page.locator('.cmo-xp__text').fill(txt);
+    await page.locator('[data-xp="analyze"]').click();
+    await page.waitForSelector('[data-xp-row]');
+    const rows = await page.locator('[data-xp-row]').evaluateAll((n) => n.map((e) => e.dataset.xpRow));
+    for (const id of shown) assert.ok(rows.includes(id), `${pathology}: debe mostrar ${id}`);
+    for (const id of hidden) assert.ok(!rows.includes(id), `${pathology}: no debe mostrar ${id}`);
+  }
+});
+
 test('móvil 375 px: sin desbordamiento horizontal en los 5 pasos', { skip: !chromium }, async () => {
   const { page } = await open({ width: 375, height: 740 });
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

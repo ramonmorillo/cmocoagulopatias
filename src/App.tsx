@@ -39,6 +39,8 @@ function ExtractorHost({eRef,setE}:{eRef:{current:Evaluation};setE:(e:Evaluation
   const mark=(x:Evaluation,key:string):Evaluation['sources']=>({...x.sources,[key]:'Sugerencia HCE confirmada' as Source});
   const panel=mountExtractorPanel(host.current as HTMLElement,{
    adapter:xAdapter,uncertaintyAdapter:()=>xWithCase({determineFinalPriority}),
+   // Variables que no aplican a la patología elegida (appliesTo) no se muestran ni cuentan; sin patología elegida se muestran todas. El motor ya las ignora.
+   applies:(id:string)=>{const p=eRef.current.general.pathology,v=MODEL.find(x=>x.id===id);return !p||!v?.appliesTo||v.appliesTo.includes(p)},
    referenceDate:()=>new Date().toISOString().slice(0,10),
    dimensionLabels:DIMENSIONS,
    optionsOf:(id:string)=>id==='pathology'?{type:'choice',options:Object.entries(PATHOLOGIES).map(([value,label])=>({value,label}))}:CHOICE_IDS.has(id)?{type:'choice',options:(MODEL.find(v=>v.id===id)?.options||[]).map(o=>({value:o.value,label:o.label}))}:{type:'choice',options:YESNO},
