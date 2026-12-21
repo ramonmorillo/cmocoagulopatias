@@ -111,10 +111,14 @@ test('la HCE y las sugerencias no se exportan; las sugerencias requieren confirm
   const { page } = await open();
   await fillStart(page);
   await goStep(page, 1);
-  await page.locator('textarea').fill('Paciente de 45 años con hemofilia A grave. Sin inhibidores. Presenta ansiedad. TEXTO-HCE-SECRETO.');
-  await page.getByRole('button', { name: 'Analizar información clínica' }).click();
-  await page.waitForSelector('.suggestion');
-  assert.ok(await page.locator('.suggestion').count() > 0);
+  await page.locator('.cmo-xp__text').fill('Paciente de 45 años con hemofilia A grave. Sin inhibidores. Presenta ansiedad. TEXTO-HCE-SECRETO.');
+  await page.locator('[data-xp="analyze"]').click();
+  await page.waitForSelector('[data-xp-row]');
+  assert.equal(await page.locator('.cmo-xp__text').inputValue(), '', 'el texto clínico se borra tras el análisis');
+  assert.ok(await page.locator('[data-xp-row] [data-xp-accept]').count() > 0);
+  await page.locator('[data-xp-row="age"] [data-xp-accept]').click();
+  await goStep(page, 2);
+  assert.match(await page.locator('.variable', { hasText: 'Edad' }).first().textContent(), /Sugerencia HCE confirmada/, 'lo confirmado en el panel llega al formulario');
   await goStep(page, 3);
   assert.equal((await page.locator('table tbody tr .pending').count()) > 0, true, 'nada confirmado todavía');
   await goStep(page, 1);
