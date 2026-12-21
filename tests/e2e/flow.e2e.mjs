@@ -111,10 +111,14 @@ test('la HCE y las sugerencias no se exportan; las sugerencias requieren confirm
   const { page } = await open();
   await fillStart(page);
   await goStep(page, 1);
-  await page.locator('textarea').fill('Paciente de 45 años con hemofilia A grave. Sin inhibidores. Presenta ansiedad. TEXTO-HCE-SECRETO.');
-  await page.getByRole('button', { name: 'Analizar información clínica' }).click();
-  await page.waitForSelector('.suggestion');
-  assert.ok(await page.locator('.suggestion').count() > 0);
+  await page.locator('.cmo-xp__text').fill('Paciente de 45 años con hemofilia A grave. Sin inhibidores. Presenta ansiedad. TEXTO-HCE-SECRETO.');
+  await page.locator('[data-xp="analyze"]').click();
+  await page.waitForSelector('[data-xp-row]');
+  assert.equal(await page.locator('.cmo-xp__text').inputValue(), '', 'el texto clínico se borra tras el análisis');
+  assert.ok(await page.locator('[data-xp-row] [data-xp-accept]').count() > 0);
+  await page.locator('[data-xp-row="age"] [data-xp-accept]').click();
+  await goStep(page, 2);
+  assert.match(await page.locator('.variable', { hasText: 'Edad' }).first().textContent(), /Sugerencia HCE confirmada/, 'lo confirmado en el panel llega al formulario');
   await goStep(page, 3);
   assert.equal((await page.locator('table tbody tr .pending').count()) > 0, true, 'nada confirmado todavía');
   await goStep(page, 1);
@@ -122,6 +126,21 @@ test('la HCE y las sugerencias no se exportan; las sugerencias requieren confirm
   const raw = fs.readFileSync(await json.path(), 'utf8');
   assert.doesNotMatch(raw, /TEXTO-HCE-SECRETO|ansiedad/i);
   assert.deepEqual(external, []);
+});
+
+test('el panel solo muestra las variables que aplican a la patología elegida (appliesTo)', { skip: !chromium }, async () => {
+  const txt = 'Paciente de 45 años con enfermedad de von Willebrand tipo 1. Sin inhibidores. Hemofilia grave según informe antiguo.';
+  for (const [pathology, shown, hidden] of [['vw', ['vw_severity'], ['hemophilia_severity', 'inhibitors']], ['ha', ['hemophilia_severity', 'inhibitors'], ['vw_severity']]]) {
+    const { page } = await open();
+    await fillStart(page, { pathology });
+    await goStep(page, 1);
+    await page.locator('.cmo-xp__text').fill(txt);
+    await page.locator('[data-xp="analyze"]').click();
+    await page.waitForSelector('[data-xp-row]');
+    const rows = await page.locator('[data-xp-row]').evaluateAll((n) => n.map((e) => e.dataset.xpRow));
+    for (const id of shown) assert.ok(rows.includes(id), `${pathology}: debe mostrar ${id}`);
+    for (const id of hidden) assert.ok(!rows.includes(id), `${pathology}: no debe mostrar ${id}`);
+  }
 });
 
 test('móvil 375 px: sin desbordamiento horizontal en los 5 pasos', { skip: !chromium }, async () => {
